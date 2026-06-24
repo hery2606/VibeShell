@@ -1,0 +1,165 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VibeShell Backend API Documentation",
+    "description": "API proxy server for VibeShell Developer Portfolio. Interfaces with Cerebras Cloud Inference API via Server-Sent Events (SSE) and includes a fallback offline context system.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Heri Arista",
+      "email": "heriarista@gmail.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Local Development Server"
+    }
+  ],
+  "paths": {
+    "/api/chat": {
+      "post": {
+        "summary": "Stream AI chat prompts or local actions",
+        "description": "Streams Chat Completions using Server-Sent Events (SSE). Seamlessly communicates with Cerebras API or redirects to localized fallback handlers on connection errors or rate limits.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Established text/event-stream connection.",
+            "headers": {
+              "Content-Type": {
+                "schema": {
+                  "type": "string",
+                  "example": "text/event-stream"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-cache"
+                }
+              },
+              "Connection": {
+                "schema": {
+                  "type": "string",
+                  "example": "keep-alive"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request. Messages parameter is missing or improperly formatted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "API Service Health Check",
+        "description": "Checks the operational status of the VibeShell API Server.",
+        "responses": {
+          "200": {
+            "description": "Server is operational.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "OK"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "VibeShell API Server is running"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/appspecific/com.chrome.devtools.json": {
+      "get": {
+        "summary": "Chrome DevTools Compatibility Endpoint",
+        "description": "Prevents console network warning noise in Chrome dev environments.",
+        "responses": {
+          "200": {
+            "description": "Empty response body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "example": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChatRequest": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "description": "Chronological history of conversational roles and contents.",
+            "items": {
+              "type": "object",
+              "required": [
+                "role",
+                "content"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "system",
+                    "user",
+                    "assistant"
+                  ],
+                  "example": "user"
+                },
+                "content": {
+                  "type": "string",
+                  "example": "Tell me about Base Realms RPG project"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Invalid request: messages array is required."
+          }
+        }
+      }
+    }
+  }
+}
